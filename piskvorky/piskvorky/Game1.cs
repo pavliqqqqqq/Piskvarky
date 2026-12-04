@@ -335,6 +335,11 @@ namespace Piskvorky
             bool cursor = editName && (Environment.TickCount / 500) % 2 == 0;
             Btn(save.PlayerName + (cursor ? "_" : ""), NameRect, editName, () => editName = true);
 
+            Gfx.Text(sb, "DESKA A KAMENY", 720, 420, 2, Dim);
+            Btn("PUVODNI", new Rectangle(720, 445, 150, 44), Gfx.Theme == Gfx.BoardTheme.Original, () => Gfx.Theme = Gfx.BoardTheme.Original);
+            Btn("KLASIK", new Rectangle(880, 445, 130, 44), Gfx.Theme == Gfx.BoardTheme.Classic, () => Gfx.Theme = Gfx.BoardTheme.Classic);
+            Btn("TMAVA", new Rectangle(1020, 445, 120, 44), Gfx.Theme == Gfx.BoardTheme.Dark, () => Gfx.Theme = Gfx.BoardTheme.Dark);
+
             string desc;
             switch (openingSel)
             {
@@ -362,8 +367,8 @@ namespace Piskvorky
         void DrawBoard()
         {
             int size = N * CELL;
-            Gfx.Fill(sb, new Rectangle(BX - 10, BY - 10, size + 20, size + 20), new Color(214, 170, 100));
-            Color line = new Color(95, 62, 30);
+            Gfx.Fill(sb, new Rectangle(BX - 10, BY - 10, size + 20, size + 20), Gfx.BoardFill);
+            Color line = Gfx.BoardLine;
             for (int i = 0; i < N; i++)
             {
                 int p = i * CELL + CELL / 2;
