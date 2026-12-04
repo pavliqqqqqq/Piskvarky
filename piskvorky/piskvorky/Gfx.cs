@@ -13,8 +13,11 @@ namespace Piskvorky
     /// </summary>
     public static class Gfx
     {
+        public enum BoardTheme { Original, Classic, Dark }
+        public static BoardTheme Theme = BoardTheme.Original;
+
         public static Texture2D Pixel;
-        static Texture2D stoneBlack, stoneWhite;
+        static readonly Texture2D[,] stones = new Texture2D[3, 3]; // [motiv, 1 = cerny / 2 = bily]
         static readonly Dictionary<char, Texture2D> Glyphs = new Dictionary<char, Texture2D>();
 
         static readonly string[] Defs =
@@ -89,8 +92,72 @@ namespace Piskvorky
                 Glyphs[ch] = tex;
             }
 
-            stoneBlack = MakeStone(gd, new Color(8, 8, 8), new Color(120, 120, 125));
-            stoneWhite = MakeStone(gd, new Color(165, 165, 170), new Color(250, 250, 250));
+            stones[(int)BoardTheme.Original, 1] = MakeStone(gd, new Color(8, 8, 8), new Color(120, 120, 125));
+            stones[(int)BoardTheme.Original, 2] = MakeStone(gd, new Color(165, 165, 170), new Color(250, 250, 250));
+
+            stones[(int)BoardTheme.Classic, 1] = MakeSymbol(gd, new Color(28, 40, 96), true);   // X
+            stones[(int)BoardTheme.Classic, 2] = MakeSymbol(gd, new Color(200, 40, 45), false); // O
+
+            stones[(int)BoardTheme.Dark, 1] = MakeStone(gd, new Color(10, 10, 14), new Color(70, 74, 92));
+            stones[(int)BoardTheme.Dark, 2] = MakeStone(gd, new Color(190, 196, 210), new Color(248, 250, 255));
+        }
+
+        /// <summary>Barvy desky podle zvoleneho motivu.</summary>
+        public static Color BoardFill => Theme switch
+        {
+            BoardTheme.Classic => new Color(252, 252, 250),
+            BoardTheme.Dark => new Color(58, 64, 80),
+            _ => new Color(214, 170, 100),
+        };
+
+        public static Color BoardLine => Theme switch
+        {
+            BoardTheme.Classic => new Color(150, 150, 156),
+            BoardTheme.Dark => new Color(112, 122, 144),
+            _ => new Color(95, 62, 30),
+        };
+
+        /// <summary>Bily zeton s krizkem (X) nebo kolecken (O) - motiv klasik.</summary>
+        static Texture2D MakeSymbol(GraphicsDevice gd, Color ink, bool isX)
+        {
+            const int sz = 64;
+            var t = new Texture2D(gd, sz, sz);
+            var data = new Color[sz * sz];
+            Color disc = new Color(246, 246, 243);
+            Color rim = new Color(110, 110, 118);
+            for (int y = 0; y < sz; y++)
+                for (int x = 0; x < sz; x++)
+                {
+                    float px = x + 0.5f, py = y + 0.5f;
+                    float dx = px - sz / 2f, dy = py - sz / 2f;
+                    float d = MathF.Sqrt(dx * dx + dy * dy);
+                    float alpha = Math.Clamp(31f - d + 0.5f, 0f, 1f);
+                    Color bg = Color.Lerp(disc, rim, Math.Clamp((d - 27f) / 3f, 0f, 1f));
+
+                    float s;
+                    if (isX)
+                    {
+                        float d1 = DistSeg(px, py, 18, 18, 46, 46);
+                        float d2 = DistSeg(px, py, 46, 18, 18, 46);
+                        s = Math.Clamp(5f - MathF.Min(d1, d2) + 0.5f, 0f, 1f);
+                    }
+                    else
+                    {
+                        s = Math.Clamp(5f - MathF.Abs(d - 18f) + 0.5f, 0f, 1f);
+                    }
+                    Color col = Color.Lerp(bg, ink, s);
+                    data[y * sz + x] = new Color((int)(col.R * alpha), (int)(col.G * alpha), (int)(col.B * alpha), (int)(255 * alpha));
+                }
+            t.SetData(data);
+            return t;
+        }
+
+        static float DistSeg(float px, float py, float ax, float ay, float bx, float by)
+        {
+            float vx = bx - ax, vy = by - ay;
+            float t = Math.Clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy), 0f, 1f);
+            float cx = ax + vx * t - px, cy = ay + vy * t - py;
+            return MathF.Sqrt(cx * cx + cy * cy);
         }
 
         static Texture2D MakeStone(GraphicsDevice gd, Color dark, Color light)
@@ -179,7 +246,7 @@ namespace Piskvorky
         /// <summary>color 1 = cerny kamen, 2 = bily kamen.</summary>
         public static void Stone(SpriteBatch sb, int color, Rectangle r, float alpha = 1f)
         {
-            var tex = color == 1 ? stoneBlack : stoneWhite;
+            var tex = stones[(int)Theme, color == 1 ? 1 : 2];
             sb.Draw(tex, r, Color.White * alpha);
         }
     }
